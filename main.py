@@ -36,11 +36,9 @@ def selftest() -> int:
     assert engine.detect_kind("photo.jpg") == "image", "Engine kind detection failed"
     assert engine.detect_kind("doc.pdf") == "pdf", "Engine kind detection failed"
 
-    # Test theme tokens
     assert theme.BG_OBSIDIAN == "#0A0D14", "Theme background mismatch"
     assert theme.BRAND_BLUE == "#2563EB", "Theme brand color mismatch"
-
-    print(f"✓ All core self-test assertions passed for {__app_name__} v{__version__}!")
+    print(f"[OK] All core self-test assertions passed for {__app_name__} v{__version__}!")
     return 0
 
 
