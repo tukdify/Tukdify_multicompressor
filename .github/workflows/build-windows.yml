@@ -1,0 +1,123 @@
+name: Build Windows (Tukdify MultiCompressor)
+
+# Produces Windows standalone executable & Inno Setup installer for Tukdify MultiCompressor.
+# Runs unit tests, PyInstaller build, Inno Setup compilation, and live smoke tests.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12 (x64)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          architecture: x64
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pyinstaller==6.11.1 pytest pefile Pillow
+
+      - name: Run unit & packaging tests
+        run: pytest
+
+      - name: Run main.py self-test
+        run: python main.py --selftest
+
+      - name: Download ffmpeg + ffprobe (pinned 7.1)
+        shell: pwsh
+        run: |
+          $url = "https://github.com/GyanD/codexffmpeg/releases/download/7.1/ffmpeg-7.1-essentials_build.zip"
+          Invoke-WebRequest -Uri $url -OutFile ffmpeg.zip
+          Expand-Archive -Path ffmpeg.zip -DestinationPath ffmpeg_extracted -Force
+          $ffmpeg  = Get-ChildItem -Recurse -Filter ffmpeg.exe  ffmpeg_extracted | Select-Object -First 1
+          $ffprobe = Get-ChildItem -Recurse -Filter ffprobe.exe ffmpeg_extracted | Select-Object -First 1
+          Copy-Item $ffmpeg.FullName  -Destination ffmpeg.exe
+          Copy-Item $ffprobe.FullName -Destination ffprobe.exe
+          Write-Host "Bundled:" (Get-Item ffmpeg.exe).Length "bytes ffmpeg"
+
+      - name: Build Standalone EXE (PyInstaller)
+        run: pyinstaller tukdify.spec --noconfirm --clean
+
+      - name: Smoke-test the built EXE
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "dist/Tukdify-MultiCompressor.exe" -ArgumentList "--selftest" -PassThru -Wait
+          if ($p.ExitCode -ne 0) {
+            Write-Error "Tukdify-MultiCompressor.exe self-test failed (exit code $($p.ExitCode))"
+            exit 1
+          }
+          Write-Host "OK: Built portable EXE launched and self-test passed."
+
+      - name: Build Windows Installer (Inno Setup)
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { $iscc = "${env:ProgramFiles}\Inno Setup 6\ISCC.exe" }
+          if (-not (Test-Path $iscc)) { throw "ISCC.exe not found" }
+          & $iscc installer\tukdify.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit code $LASTEXITCODE" }
+          $setup = Get-ChildItem installer\Output\Tukdify-MultiCompressor-Setup-*.exe | Select-Object -First 1
+          if (-not $setup) { throw "Installer exe not produced" }
+          Write-Host "OK: built $($setup.Name) ($([math]::Round($setup.Length/1MB)) MB)"
+
+      - name: Smoke-test installed application
+        shell: pwsh
+        run: |
+          $setup = (Get-ChildItem installer\Output\Tukdify-MultiCompressor-Setup-*.exe | Select-Object -First 1).FullName
+          & $setup /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG=install.log | Out-Null
+          Start-Sleep -Seconds 5
+          Get-Process -Name "Tukdify-MultiCompressor-Setup*" -ErrorAction SilentlyContinue | Wait-Process -Timeout 600 -ErrorAction SilentlyContinue
+          $exe = Join-Path $env:LOCALAPPDATA "Programs\Tukdify MultiCompressor\Tukdify-MultiCompressor.exe"
+          if (-not (Test-Path $exe)) {
+            Get-Content install.log -Tail 40
+            throw "Installed exe not found at $exe"
+          }
+          $p = Start-Process -FilePath $exe -ArgumentList "--selftest" -PassThru -Wait
+          if ($p.ExitCode -ne 0) {
+            throw "Installed EXE self-test failed with exit code $($p.ExitCode)"
+          }
+          Write-Host "OK: Installed EXE launched and passed self-test."
+
+      - name: Generate SHA-256 Release Checksums
+        shell: pwsh
+        run: |
+          $portable = "dist/Tukdify-MultiCompressor.exe"
+          $setup = (Get-ChildItem installer\Output\Tukdify-MultiCompressor-Setup-*.exe | Select-Object -First 1).FullName
+          if (-not (Test-Path $portable)) { throw "Missing release artifact: $portable" }
+          if (-not (Test-Path $setup)) { throw "Missing release artifact: $setup" }
+
+          $hPort = (Get-FileHash -Path $portable -Algorithm SHA256).Hash.ToLower()
+          $hSetup = (Get-FileHash -Path $setup -Algorithm SHA256).Hash.ToLower()
+          $portName = (Get-Item $portable).Name
+          $setupName = (Get-Item $setup).Name
+
+          $lines = @(
+            "$hSetup  $setupName",
+            "$hPort  $portName"
+          )
+          $lines | Out-File -FilePath SHA256SUMS.txt -Encoding ascii
+          Write-Host "=== SHA-256 Release Checksums ==="
+          Get-Content SHA256SUMS.txt
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Tukdify-MultiCompressor-windows-v1.0.0
+          path: |
+            dist/Tukdify-MultiCompressor.exe
+            installer/Output/Tukdify-MultiCompressor-Setup-*.exe
+            SHA256SUMS.txt

@@ -10,13 +10,22 @@ env/
 # ---- Build output (PyInstaller) ----
 build/
 dist/
-*.spec
+release_build/
 *.spec.bak
+installer/Output/
+
+# ---- Bundled binaries fetched at build time ----
+ffmpeg.exe
+ffprobe.exe
+ffmpeg/
+ffmpeg_extracted/
+*.zip
 
 # ---- App output / test artifacts ----
 compressed_output/
 output/
 *.log
+SHA256SUMS.txt
 
 # ---- OS / editor ----
 .DS_Store
