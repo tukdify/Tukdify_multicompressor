@@ -1,12 +1,12 @@
 <p align="center">
-  <img src="docs/banner.png" alt="MultiCompress" width="100%">
+  <img src="docs/banner.png" alt="Tukdify MultiCompressor" width="100%">
 </p>
 
-<h1 align="center">🗜️ MultiCompress</h1>
+<h1 align="center">🦅 Tukdify MultiCompressor</h1>
 
 <p align="center">
-  <b>A 100% free, 100% offline desktop app to compress videos, images, audio, PDFs and any file —<br>
-  no quality headaches, no watermarks, no upload to anyone's cloud.</b>
+  <b>Universal offline-first desktop media optimizer to compress videos, images, audio, PDFs and files —<br>
+  no quality headaches, no watermarks, 100% private offline on your device.</b>
 </p>
 
 <p align="center">
@@ -60,13 +60,8 @@ You can verify it's safe yourself: the **full source code is right here in this 
 ## 🎥 Demo
 
 <p align="center">
-  <img src="docs/demo.gif" alt="MultiCompress demo" width="80%">
+  <img src="docs/demo.gif" alt="Tukdify MultiCompressor demo" width="80%">
 </p>
-
-> **To record this GIF (2 minutes, free):**
-> 1. Download **[ScreenToGif](https://www.screentogif.com/)** (free, open-source).
-> 2. Run `python main.py`, hit Record, then **drag a video in → pick a preset → Compress All**.
-> 3. Stop, trim, and **Save As `docs/demo.gif`**. Commit it — GitHub shows it automatically.
 
 ---
 
@@ -74,8 +69,8 @@ You can verify it's safe yourself: the **full source code is right here in this 
 
 ```bash
 # 1. Clone
-git clone https://github.com/sourabh-jangid-dev/multicompress.git
-cd multicompress
+git clone https://github.com/Tukdify/Tukdify-MultiCompressor.git
+cd Tukdify-MultiCompressor
 
 # 2. Install dependencies (FFmpeg comes bundled via pip — no manual install!)
 pip install -r requirements.txt
@@ -142,18 +137,18 @@ pip install -r requirements-dev.txt
 python build_exe.py
 ```
 
-The bundled app (with FFmpeg inside) appears in `dist/MultiCompress/`.
-Zip that folder and attach it to a **GitHub Release** so anyone can download
+The bundled app (with FFmpeg inside) appears in `dist/Tukdify-MultiCompressor.exe`.
+Attach the standalone binary or the installer to a **GitHub Release** so anyone can download
 and run it — no Python needed.
 
 ### 🖱️ Add a right-click menu (Windows)
 
 ```bash
-python install_context_menu.py            # adds "Compress with MultiCompress"
+python install_context_menu.py            # adds "Compress with Tukdify MultiCompressor"
 python install_context_menu.py --remove   # removes it
 ```
 
-Then right-click **any file** in Explorer → **Compress with MultiCompress** →
+Then right-click **any file or folder** in Explorer → **Compress with Tukdify MultiCompressor** →
 the app opens with that file already queued. (Uses `HKEY_CURRENT_USER`, so no
 admin rights needed.)
 
@@ -176,7 +171,7 @@ that OS** (PyInstaller can't cross-compile):
 
 ```bash
 pip install -r requirements-dev.txt
-python build_exe.py        # produces a macOS .app / Linux binary in dist/
+python -m PyInstaller tukdify.spec        # produces a macOS .app / Linux binary in dist/
 ```
 
 The right-click menu (`install_context_menu.py`) is Windows-only; everything
@@ -186,7 +181,7 @@ else — compression, GUI, drag-drop, presets, parallel jobs — works everywher
 
 A ready-made landing page lives in [`docs/index.html`](docs/index.html).
 Enable **GitHub Pages → Deploy from branch → `/docs`** in your repo settings and
-it goes live at `https://sourabh-jangid-dev.github.io/multicompress/`.
+it goes live at `https://tukdify.github.io/Tukdify-MultiCompressor/`.
 
 ---
 
