@@ -90,6 +90,7 @@ class HeroDropzone(ctk.CTkFrame):
             font=theme.FONT_BODY_BOLD,
             text_color=theme.TEXT_PRIMARY,
             corner_radius=theme.RADIUS_MD,
+            cursor="hand2",
             command=self._handle_add_files,
         )
         self.btn_browse_files.pack(side="left", padx=6)
@@ -106,6 +107,7 @@ class HeroDropzone(ctk.CTkFrame):
             font=theme.FONT_BODY_BOLD,
             text_color=theme.TEXT_PRIMARY,
             corner_radius=theme.RADIUS_MD,
+            cursor="hand2",
             command=self._handle_add_folder,
         )
         self.btn_browse_folder.pack(side="left", padx=6)

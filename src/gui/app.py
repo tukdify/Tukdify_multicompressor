@@ -184,6 +184,7 @@ class CompressorApp(ctk.CTk):
             font=theme.FONT_BADGE,
             text_color=theme.TEXT_SECONDARY,
             corner_radius=theme.RADIUS_SM,
+            cursor="hand2",
             command=self._clear_completed,
         )
         self.btn_clear_completed.pack(side="left", padx=(0, 4))
@@ -200,6 +201,7 @@ class CompressorApp(ctk.CTk):
             font=theme.FONT_BADGE,
             text_color=theme.TEXT_SECONDARY,
             corner_radius=theme.RADIUS_SM,
+            cursor="hand2",
             command=self._clear_queue,
         )
         self.btn_clear_all.pack(side="left")
@@ -246,6 +248,7 @@ class CompressorApp(ctk.CTk):
             font=theme.FONT_CAPTION_BOLD,
             text_color=theme.BRAND_CYAN,
             corner_radius=theme.RADIUS_SM,
+            cursor="hand2",
             command=lambda: open_in_file_manager(self.output_dir),
         )
         self.btn_open_out_dock.pack(side="right", padx=10)
@@ -381,6 +384,7 @@ class CompressorApp(ctk.CTk):
             font=theme.FONT_BODY_BOLD,
             text_color=theme.TEXT_MUTED,
             corner_radius=theme.RADIUS_SM,
+            cursor="hand2",
             command=lambda p=path: self._remove_one_file(p),
         )
         btn_del.pack(side="left")
@@ -495,11 +499,8 @@ class CompressorApp(ctk.CTk):
             self._ui(lambda: w["bar"].configure(progress_color=theme.STATUS_WARNING))
             return
 
-        # Record to lifetime statistics
-        try:
-            history.add_record(result)
-        except Exception:
-            pass
+        # Note: History record is authoritatively written by engine.compress_path().
+        # No duplicate write here to ensure exactly one record per compression run.
 
         if result.get("success"):
             w["status"] = "completed"
@@ -541,6 +542,7 @@ class CompressorApp(ctk.CTk):
             font=theme.FONT_BADGE,
             text_color=theme.BRAND_CYAN,
             corner_radius=theme.RADIUS_SM,
+            cursor="hand2",
             command=lambda: self._show_image_compare(path, out_path),
         )
         btn_compare.pack(side="left", padx=(0, 4), before=w["btn_del"])
@@ -580,6 +582,7 @@ class CompressorApp(ctk.CTk):
             fg_color=theme.SURFACE_CARD,
             hover_color=theme.SURFACE_HOVER,
             font=theme.FONT_BADGE,
+            cursor="hand2",
             command=close_modal,
         ).pack(side="right", padx=12, pady=8)
 

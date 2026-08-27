@@ -1,6 +1,7 @@
 """
 dialogs.py — Ecosystem modal dialogs for Tukdify MultiCompressor.
-Provides History, Settings, Support, Follow, and About modals with strict focus handling.
+Provides History, Settings, Support, Follow, and About modals with strict focus handling,
+DPI/scaling safety, fixed header/footer structures, and Tukdify Clips visual parity.
 """
 
 from __future__ import annotations
@@ -31,25 +32,24 @@ OFFICIAL_CHANNELS = [
 # Canonical Support Information
 UPI_ID = "BHARATPE09U9D1V8U2Z32983@yesbankltd"
 UPI_RECIPIENT = "Mr. Sourabh Jangid"
-USDT_ADDRESS = "TQn9Y2khEsLJW1ChV5LgLpD2jE8W9xyz"
 
 
 class BaseModal(ctk.CTkToplevel):
-    """Base modal window with darkened backdrop, keyboard focus, and Esc dismissal."""
+    """Base modal window with darkened backdrop, keyboard focus, Esc dismissal, and fixed chrome."""
 
-    def __init__(self, parent, title: str, width: int = 540, height: int = 440, **kwargs):
+    def __init__(self, parent, title: str, width: int = 540, height: int = 460, min_width: int = 440, min_height: int = 340, **kwargs):
         super().__init__(parent, **kwargs)
 
         self.title(title)
         self.geometry(f"{width}x{height}")
-        self.minsize(max(400, width - 80), max(300, height - 80))
+        self.minsize(min_width, min_height)
         self.configure(fg_color=theme.BG_OBSIDIAN)
         self.transient(parent)
 
-        # Center over parent
+        # Center over parent window safely
         self._center_over_parent(parent, width, height)
 
-        # Apply icon
+        # Apply application icon
         ico = theme.app_icon_path()
         if ico and ico.exists():
             try:
@@ -95,7 +95,8 @@ class BaseModal(ctk.CTkToplevel):
         except Exception:
             self.geometry(f"{width}x{height}")
 
-    def _build_modal_header(self, title_text: str, subtitle_text: str = "") -> None:
+    def _build_modal_header(self, title_text: str, subtitle_text: str = "") -> ctk.CTkFrame:
+        """Fixed top header that never scrolls or collapses."""
         hdr = ctk.CTkFrame(self, fg_color=theme.SURFACE_STUDIO, height=52, corner_radius=0)
         hdr.pack(fill="x", side="top")
         hdr.pack_propagate(False)
@@ -128,9 +129,18 @@ class BaseModal(ctk.CTkToplevel):
             font=theme.FONT_BODY_BOLD,
             text_color=theme.TEXT_SECONDARY,
             corner_radius=theme.RADIUS_SM,
+            cursor="hand2",
             command=self._on_close,
         )
         btn_close.pack(side="right", padx=12, pady=12)
+        return hdr
+
+    def _build_modal_footer(self) -> ctk.CTkFrame:
+        """Fixed bottom footer docked to base so primary actions are always accessible."""
+        footer = ctk.CTkFrame(self, fg_color=theme.SURFACE_STUDIO, height=48, corner_radius=0)
+        footer.pack(fill="x", side="bottom")
+        footer.pack_propagate(False)
+        return footer
 
 
 # ==============================================================================
@@ -138,7 +148,7 @@ class BaseModal(ctk.CTkToplevel):
 # ==============================================================================
 class HistoryDialog(BaseModal):
     def __init__(self, parent):
-        super().__init__(parent, title="Compression History", width=620, height=500)
+        super().__init__(parent, title="Compression History", width=640, height=520, min_width=540, min_height=420)
 
         self._records: list[dict] = history.load_history()
         self._build_ui()
@@ -146,6 +156,32 @@ class HistoryDialog(BaseModal):
     def _build_ui(self) -> None:
         self._build_modal_header("COMPRESSION HISTORY & STATS", "Lifetime optimization metrics")
 
+        # Fixed Footer
+        footer = self._build_modal_footer()
+        self.lbl_footer_count = ctk.CTkLabel(
+            footer,
+            text=f"Total Records: {len(self._records)}",
+            font=theme.FONT_CAPTION,
+            text_color=theme.TEXT_MUTED,
+        )
+        self.lbl_footer_count.pack(side="left", padx=16)
+
+        btn_done = ctk.CTkButton(
+            footer,
+            text="Close",
+            width=80,
+            height=28,
+            fg_color=theme.SURFACE_ELEVATED,
+            hover_color=theme.SURFACE_HOVER,
+            font=theme.FONT_CAPTION_BOLD,
+            text_color=theme.TEXT_PRIMARY,
+            corner_radius=theme.RADIUS_SM,
+            cursor="hand2",
+            command=self._on_close,
+        )
+        btn_done.pack(side="right", padx=16)
+
+        # Flexible Body
         body = ctk.CTkFrame(self, fg_color="transparent")
         body.pack(fill="both", expand=True, padx=14, pady=10)
 
@@ -191,7 +227,7 @@ class HistoryDialog(BaseModal):
         btn_clear = ctk.CTkButton(
             search_f,
             text="Clear History",
-            width=90,
+            width=92,
             height=32,
             fg_color=theme.SURFACE_CARD,
             hover_color=theme.STATUS_ERROR_BG,
@@ -200,6 +236,7 @@ class HistoryDialog(BaseModal):
             font=theme.FONT_BADGE,
             text_color=theme.TEXT_SECONDARY,
             corner_radius=theme.RADIUS_SM,
+            cursor="hand2",
             command=self._handle_clear_history,
         )
         btn_clear.pack(side="right")
@@ -287,6 +324,7 @@ class HistoryDialog(BaseModal):
     def _handle_clear_history(self) -> None:
         history.clear_history()
         self._records = []
+        self.lbl_footer_count.configure(text="Total Records: 0")
         self._render_records([])
 
 
@@ -295,7 +333,7 @@ class HistoryDialog(BaseModal):
 # ==============================================================================
 class SettingsDialog(BaseModal):
     def __init__(self, parent, on_saved: Callable[[dict], None] | None = None):
-        super().__init__(parent, title="Application Settings", width=520, height=440)
+        super().__init__(parent, title="Application Settings", width=520, height=480, min_width=440, min_height=380)
         self._on_saved = on_saved
         self.settings = config.load_settings()
         self._build_ui()
@@ -303,6 +341,39 @@ class SettingsDialog(BaseModal):
     def _build_ui(self) -> None:
         self._build_modal_header("APPLICATION SETTINGS", "Configure defaults and hardware limits")
 
+        # Fixed Footer
+        footer = self._build_modal_footer()
+        btn_save = ctk.CTkButton(
+            footer,
+            text="Save Settings",
+            width=120,
+            height=30,
+            fg_color=theme.BRAND_BLUE,
+            hover_color=theme.BRAND_BLUE_HOVER,
+            font=theme.FONT_BODY_BOLD,
+            text_color=theme.TEXT_PRIMARY,
+            corner_radius=theme.RADIUS_SM,
+            cursor="hand2",
+            command=self._handle_save,
+        )
+        btn_save.pack(side="right", padx=(6, 16))
+
+        btn_cancel = ctk.CTkButton(
+            footer,
+            text="Cancel",
+            width=76,
+            height=30,
+            fg_color=theme.SURFACE_ELEVATED,
+            hover_color=theme.SURFACE_HOVER,
+            font=theme.FONT_CAPTION_BOLD,
+            text_color=theme.TEXT_SECONDARY,
+            corner_radius=theme.RADIUS_SM,
+            cursor="hand2",
+            command=self._on_close,
+        )
+        btn_cancel.pack(side="right")
+
+        # Scrollable / Responsive Body
         body = ctk.CTkFrame(self, fg_color="transparent")
         body.pack(fill="both", expand=True, padx=18, pady=12)
 
@@ -318,6 +389,7 @@ class SettingsDialog(BaseModal):
             button_color=theme.SURFACE_ELEVATED,
             font=theme.FONT_CAPTION,
             corner_radius=theme.RADIUS_SM,
+            cursor="hand2",
         )
         self.opt_preset.set(self.settings.get("preset", "balanced"))
         self.opt_preset.pack(side="right", padx=12)
@@ -337,6 +409,7 @@ class SettingsDialog(BaseModal):
             height=26,
             fg_color=theme.SURFACE_ELEVATED,
             font=theme.FONT_BADGE,
+            cursor="hand2",
             command=self._browse_output_dir,
         )
         btn_browse.pack(side="right")
@@ -363,6 +436,7 @@ class SettingsDialog(BaseModal):
             button_color=theme.SURFACE_ELEVATED,
             font=theme.FONT_CAPTION,
             corner_radius=theme.RADIUS_SM,
+            cursor="hand2",
         )
         self.opt_workers.set(self.settings.get("parallel", "Auto"))
         self.opt_workers.pack(side="right", padx=12)
@@ -379,23 +453,10 @@ class SettingsDialog(BaseModal):
             button_color=theme.SURFACE_ELEVATED,
             font=theme.FONT_CAPTION,
             corner_radius=theme.RADIUS_SM,
+            cursor="hand2",
         )
         self.opt_unit.set(self.settings.get("target_unit", "MB"))
         self.opt_unit.pack(side="right", padx=12)
-
-        # Save Action Button
-        btn_save = ctk.CTkButton(
-            body,
-            text="Save Settings",
-            height=38,
-            fg_color=theme.BRAND_BLUE,
-            hover_color=theme.BRAND_BLUE_HOVER,
-            font=theme.FONT_BODY_BOLD,
-            text_color=theme.TEXT_PRIMARY,
-            corner_radius=theme.RADIUS_MD,
-            command=self._handle_save,
-        )
-        btn_save.pack(fill="x", pady=(14, 0))
 
     def _browse_output_dir(self) -> None:
         d = filedialog.askdirectory(initialdir=self.settings.get("output_dir"))
@@ -416,147 +477,227 @@ class SettingsDialog(BaseModal):
 
 
 # ==============================================================================
-#  3. SUPPORT DIALOG (Canonical UPI ID, Recipient & QR Integration)
+#  3. SUPPORT DIALOG (Tukdify Clips Parity: Segmented Tabs & Scannable QR)
 # ==============================================================================
 class SupportDialog(BaseModal):
     def __init__(self, parent):
-        super().__init__(parent, title="Support Tukdify Development", width=520, height=480)
+        super().__init__(parent, title="Support Tukdify Development", width=480, height=560, min_width=440, min_height=480)
         self._upi_img: ctk.CTkImage | None = None
         self._binance_img: ctk.CTkImage | None = None
+        self._active_tab = 0  # 0: UPI, 1: Binance Pay
         self._build_ui()
 
     def _build_ui(self) -> None:
         self._build_modal_header("SUPPORT TUKDIFY", "Free & open-source desktop software with zero ads")
 
-        body = ctk.CTkFrame(self, fg_color="transparent")
-        body.pack(fill="both", expand=True, padx=18, pady=10)
-
-        card = ctk.CTkFrame(body, fg_color=theme.SURFACE_CARD, border_width=1, border_color=theme.BORDER_SUBTLE, corner_radius=theme.RADIUS_MD)
-        card.pack(fill="both", expand=True, pady=(0, 10))
-
-        # UPI Section (Canonical Tukdify UPI)
-        upi_f = ctk.CTkFrame(card, fg_color="transparent")
-        upi_f.pack(fill="x", padx=16, pady=(12, 6))
-
-        upi_left = ctk.CTkFrame(upi_f, fg_color="transparent")
-        upi_left.pack(side="left", fill="x", expand=True)
-
+        # Fixed Footer
+        footer = self._build_modal_footer()
         ctk.CTkLabel(
-            upi_left,
-            text=f"UPI (India) • Recipient: {UPI_RECIPIENT}",
-            font=theme.FONT_BODY_BOLD,
-            text_color=theme.TEXT_PRIMARY,
-            anchor="w",
-        ).pack(fill="x")
-
-        ctk.CTkLabel(
-            upi_left,
-            text=UPI_ID,
-            font=theme.FONT_MONO_BODY,
-            text_color=theme.BRAND_CYAN,
-            anchor="w",
-        ).pack(fill="x", pady=(2, 0))
-
-        btn_upi_copy = ctk.CTkButton(
-            upi_f,
-            text="Copy UPI",
-            width=80,
-            height=28,
-            fg_color=theme.SURFACE_ELEVATED,
-            hover_color=theme.SURFACE_HOVER,
-            font=theme.FONT_BADGE,
-            corner_radius=theme.RADIUS_SM,
-        )
-        btn_upi_copy.configure(command=lambda: self._copy_with_feedback(UPI_ID, btn_upi_copy))
-        btn_upi_copy.pack(side="right", padx=(8, 0))
-
-        # Crypto Section (USDT TRC20)
-        crypto_f = ctk.CTkFrame(card, fg_color="transparent")
-        crypto_f.pack(fill="x", padx=16, pady=(6, 12))
-
-        crypto_left = ctk.CTkFrame(crypto_f, fg_color="transparent")
-        crypto_left.pack(side="left", fill="x", expand=True)
-
-        ctk.CTkLabel(
-            crypto_left,
-            text="USDT (TRC20) / Binance Pay:",
-            font=theme.FONT_BODY_BOLD,
-            text_color=theme.TEXT_PRIMARY,
-            anchor="w",
-        ).pack(fill="x")
-
-        ctk.CTkLabel(
-            crypto_left,
-            text=USDT_ADDRESS,
-            font=theme.FONT_MONO_BODY,
-            text_color=theme.BRAND_CYAN,
-            anchor="w",
-        ).pack(fill="x", pady=(2, 0))
-
-        btn_usdt_copy = ctk.CTkButton(
-            crypto_f,
-            text="Copy USDT",
-            width=80,
-            height=28,
-            fg_color=theme.SURFACE_ELEVATED,
-            hover_color=theme.SURFACE_HOVER,
-            font=theme.FONT_BADGE,
-            corner_radius=theme.RADIUS_SM,
-        )
-        btn_usdt_copy.configure(command=lambda: self._copy_with_feedback(USDT_ADDRESS, btn_usdt_copy))
-        btn_usdt_copy.pack(side="right", padx=(8, 0))
-
-        # QR Codes Preview Row
-        qr_row = ctk.CTkFrame(card, fg_color="transparent")
-        qr_row.pack(fill="x", padx=16, pady=(0, 10))
-
-        upi_qr_p = theme.resource_dir() / "assets" / "support" / "upi_qr.png"
-        binance_qr_p = theme.resource_dir() / "assets" / "support" / "binance_pay_qr.png"
-
-        if upi_qr_p.exists():
-            try:
-                img_upi = Image.open(upi_qr_p)
-                self._upi_img = ctk.CTkImage(light_image=img_upi, dark_image=img_upi, size=(100, 100))
-                box1 = ctk.CTkFrame(qr_row, fg_color="#FFFFFF", corner_radius=theme.RADIUS_SM)
-                box1.pack(side="left", padx=(10, 20))
-                ctk.CTkLabel(box1, image=self._upi_img, text="").pack(padx=4, pady=4)
-            except Exception:
-                pass
-
-        if binance_qr_p.exists():
-            try:
-                img_bin = Image.open(binance_qr_p)
-                self._binance_img = ctk.CTkImage(light_image=img_bin, dark_image=img_bin, size=(100, 100))
-                box2 = ctk.CTkFrame(qr_row, fg_color="#FFFFFF", corner_radius=theme.RADIUS_SM)
-                box2.pack(side="left")
-                ctk.CTkLabel(box2, image=self._binance_img, text="").pack(padx=4, pady=4)
-            except Exception:
-                pass
-
-        # Trust Statement
-        ctk.CTkLabel(
-            card,
-            text="Your support directly funds local-first open source development. Thank you!",
-            font=theme.FONT_CAPTION,
+            footer,
+            text="🔒 All features remain 100% free.",
+            font=theme.FONT_CAPTION_BOLD,
             text_color=theme.TEXT_MUTED,
-        ).pack(pady=(4, 10))
+        ).pack(side="left", padx=16)
 
-        ctk.CTkButton(
-            body,
-            text="Close (Esc)",
-            height=34,
+        btn_close = ctk.CTkButton(
+            footer,
+            text="Close",
+            width=80,
+            height=28,
             fg_color=theme.SURFACE_ELEVATED,
             hover_color=theme.SURFACE_HOVER,
             font=theme.FONT_CAPTION_BOLD,
+            text_color=theme.TEXT_PRIMARY,
+            corner_radius=theme.RADIUS_SM,
+            cursor="hand2",
             command=self._on_close,
-        ).pack(fill="x")
+        )
+        btn_close.pack(side="right", padx=16)
 
-    def _copy_with_feedback(self, text: str, btn: ctk.CTkButton) -> None:
+        # Flexible Body
+        body = ctk.CTkFrame(self, fg_color="transparent")
+        body.pack(fill="both", expand=True, padx=18, pady=10)
+
+        # Method Switcher (Segmented Tabs)
+        tab_row = ctk.CTkFrame(body, fg_color=theme.SURFACE_STUDIO, height=36, corner_radius=theme.RADIUS_MD)
+        tab_row.pack(fill="x", pady=(0, 10))
+        tab_row.pack_propagate(False)
+
+        self.btn_tab_upi = ctk.CTkButton(
+            tab_row,
+            text="🇮🇳  UPI (India)",
+            height=30,
+            fg_color=theme.BRAND_BLUE if self._active_tab == 0 else "transparent",
+            hover_color=theme.BRAND_BLUE_HOVER if self._active_tab == 0 else theme.SURFACE_HOVER,
+            font=theme.FONT_BODY_BOLD,
+            text_color=theme.TEXT_PRIMARY if self._active_tab == 0 else theme.TEXT_SECONDARY,
+            corner_radius=theme.RADIUS_SM,
+            cursor="hand2",
+            command=lambda: self._set_tab(0),
+        )
+        self.btn_tab_upi.pack(side="left", fill="both", expand=True, padx=3, pady=3)
+
+        self.btn_tab_binance = ctk.CTkButton(
+            tab_row,
+            text="🟨  Binance Pay",
+            height=30,
+            fg_color=theme.BRAND_BLUE if self._active_tab == 1 else "transparent",
+            hover_color=theme.BRAND_BLUE_HOVER if self._active_tab == 1 else theme.SURFACE_HOVER,
+            font=theme.FONT_BODY_BOLD,
+            text_color=theme.TEXT_PRIMARY if self._active_tab == 1 else theme.TEXT_SECONDARY,
+            corner_radius=theme.RADIUS_SM,
+            cursor="hand2",
+            command=lambda: self._set_tab(1),
+        )
+        self.btn_tab_binance.pack(side="left", fill="both", expand=True, padx=3, pady=3)
+
+        # Panel Container
+        self.panel_container = ctk.CTkFrame(body, fg_color="transparent")
+        self.panel_container.pack(fill="both", expand=True)
+
+        self._render_active_panel()
+
+    def _set_tab(self, idx: int) -> None:
+        if self._active_tab == idx:
+            return
+        self._active_tab = idx
+
+        self.btn_tab_upi.configure(
+            fg_color=theme.BRAND_BLUE if idx == 0 else "transparent",
+            hover_color=theme.BRAND_BLUE_HOVER if idx == 0 else theme.SURFACE_HOVER,
+            text_color=theme.TEXT_PRIMARY if idx == 0 else theme.TEXT_SECONDARY,
+        )
+        self.btn_tab_binance.configure(
+            fg_color=theme.BRAND_BLUE if idx == 1 else "transparent",
+            hover_color=theme.BRAND_BLUE_HOVER if idx == 1 else theme.SURFACE_HOVER,
+            text_color=theme.TEXT_PRIMARY if idx == 1 else theme.TEXT_SECONDARY,
+        )
+        self._render_active_panel()
+
+    def _render_active_panel(self) -> None:
+        for child in self.panel_container.winfo_children():
+            child.destroy()
+
+        if self._active_tab == 0:
+            self._build_upi_panel(self.panel_container)
+        else:
+            self._build_binance_panel(self.panel_container)
+
+    def _build_upi_panel(self, parent: ctk.CTkFrame) -> None:
+        panel = ctk.CTkFrame(
+            parent,
+            fg_color=theme.SURFACE_CARD,
+            border_width=1,
+            border_color=theme.BORDER_SUBTLE,
+            corner_radius=theme.RADIUS_LG,
+        )
+        panel.pack(fill="both", expand=True)
+
+        content = ctk.CTkFrame(panel, fg_color="transparent")
+        content.pack(expand=True, fill="both", padx=16, pady=12)
+
+        # BharatPe UPI QR Card (Preserving Aspect Ratio & Quiet Zone)
+        qr_box = ctk.CTkFrame(content, fg_color="#FFFFFF", corner_radius=theme.RADIUS_MD)
+        qr_box.pack(anchor="center", pady=(4, 10))
+
+        upi_qr_p = theme.resource_dir() / "assets" / "support" / "upi_qr.png"
+        if upi_qr_p.exists():
+            try:
+                pil_img = Image.open(upi_qr_p)
+                # Keep aspect ratio cleanly
+                max_w, max_h = 180, 240
+                pil_img.thumbnail((max_w, max_h), Image.LANCZOS)
+                self._upi_img = ctk.CTkImage(light_image=pil_img, dark_image=pil_img, size=pil_img.size)
+                lbl_qr = ctk.CTkLabel(qr_box, image=self._upi_img, text="")
+                lbl_qr.pack(padx=8, pady=8)
+            except Exception:
+                ctk.CTkLabel(qr_box, text="⚠️ QR asset unavailable", font=theme.FONT_CAPTION, text_color="#1E293B").pack(padx=20, pady=40)
+        else:
+            ctk.CTkLabel(qr_box, text="⚠️ QR asset not found", font=theme.FONT_CAPTION, text_color="#1E293B").pack(padx=20, pady=40)
+
+        # Recipient & UPI ID Info
+        ctk.CTkLabel(
+            content,
+            text=f"Recipient: {UPI_RECIPIENT}",
+            font=theme.FONT_BODY_BOLD,
+            text_color=theme.TEXT_PRIMARY,
+        ).pack(anchor="center", pady=(0, 2))
+
+        ctk.CTkLabel(
+            content,
+            text=UPI_ID,
+            font=theme.FONT_MONO_BODY,
+            text_color=theme.BRAND_CYAN,
+        ).pack(anchor="center", pady=(0, 8))
+
+        # Copy Action Button
+        btn_copy = ctk.CTkButton(
+            content,
+            text="📋  Copy UPI ID",
+            width=160,
+            height=32,
+            fg_color=theme.SURFACE_ELEVATED,
+            hover_color=theme.SURFACE_HOVER,
+            font=theme.FONT_CAPTION_BOLD,
+            text_color=theme.TEXT_PRIMARY,
+            corner_radius=theme.RADIUS_SM,
+            cursor="hand2",
+        )
+        btn_copy.configure(command=lambda: self._copy_with_feedback(UPI_ID, btn_copy, "📋  Copy UPI ID"))
+        btn_copy.pack(anchor="center")
+
+    def _build_binance_panel(self, parent: ctk.CTkFrame) -> None:
+        panel = ctk.CTkFrame(
+            parent,
+            fg_color=theme.SURFACE_CARD,
+            border_width=1,
+            border_color=theme.BORDER_SUBTLE,
+            corner_radius=theme.RADIUS_LG,
+        )
+        panel.pack(fill="both", expand=True)
+
+        content = ctk.CTkFrame(panel, fg_color="transparent")
+        content.pack(expand=True, fill="both", padx=16, pady=12)
+
+        # Binance Pay QR Card (Preserving Aspect Ratio & Quiet Zone)
+        qr_box = ctk.CTkFrame(content, fg_color="#FFFFFF", corner_radius=theme.RADIUS_MD)
+        qr_box.pack(anchor="center", pady=(4, 10))
+
+        binance_qr_p = theme.resource_dir() / "assets" / "support" / "binance_pay_qr.png"
+        if binance_qr_p.exists():
+            try:
+                pil_img = Image.open(binance_qr_p)
+                # Keep aspect ratio cleanly
+                max_w, max_h = 180, 240
+                pil_img.thumbnail((max_w, max_h), Image.LANCZOS)
+                self._binance_img = ctk.CTkImage(light_image=pil_img, dark_image=pil_img, size=pil_img.size)
+                lbl_qr = ctk.CTkLabel(qr_box, image=self._binance_img, text="")
+                lbl_qr.pack(padx=8, pady=8)
+            except Exception:
+                ctk.CTkLabel(qr_box, text="⚠️ QR asset unavailable", font=theme.FONT_CAPTION, text_color="#1E293B").pack(padx=20, pady=40)
+        else:
+            ctk.CTkLabel(qr_box, text="⚠️ QR asset not found", font=theme.FONT_CAPTION, text_color="#1E293B").pack(padx=20, pady=40)
+
+        # Binance Pay Header & Clear Scan Instructions (No Crypto Address String)
+        ctk.CTkLabel(
+            content,
+            text="Binance Pay",
+            font=theme.FONT_HEADER,
+            text_color=theme.TEXT_PRIMARY,
+        ).pack(anchor="center", pady=(0, 4))
+
+        ctk.CTkLabel(
+            content,
+            text="Scan with the Binance app to support Tukdify development.",
+            font=theme.FONT_CAPTION,
+            text_color=theme.TEXT_MUTED,
+        ).pack(anchor="center")
+
+    def _copy_with_feedback(self, text: str, btn: ctk.CTkButton, default_label: str) -> None:
         self.clipboard_clear()
         self.clipboard_append(text)
-        orig_txt = btn.cget("text")
         btn.configure(text="Copied! ✓", fg_color=theme.STATUS_SUCCESS)
-        self.after(1500, lambda: btn.configure(text=orig_txt, fg_color=theme.SURFACE_ELEVATED))
+        self.after(1800, lambda: btn.configure(text=default_label, fg_color=theme.SURFACE_ELEVATED))
 
 
 # ==============================================================================
@@ -564,12 +705,30 @@ class SupportDialog(BaseModal):
 # ==============================================================================
 class FollowDialog(BaseModal):
     def __init__(self, parent):
-        super().__init__(parent, title="Tukdify Creator Suite", width=540, height=440)
+        super().__init__(parent, title="Tukdify Creator Suite", width=520, height=480, min_width=440, min_height=360)
         self._build_ui()
 
     def _build_ui(self) -> None:
         self._build_modal_header("TUKDIFY CREATOR SUITE", "Explore official open source creator tools")
 
+        # Fixed Footer
+        footer = self._build_modal_footer()
+        btn_close = ctk.CTkButton(
+            footer,
+            text="Close",
+            width=80,
+            height=28,
+            fg_color=theme.SURFACE_ELEVATED,
+            hover_color=theme.SURFACE_HOVER,
+            font=theme.FONT_CAPTION_BOLD,
+            text_color=theme.TEXT_PRIMARY,
+            corner_radius=theme.RADIUS_SM,
+            cursor="hand2",
+            command=self._on_close,
+        )
+        btn_close.pack(side="right", padx=16)
+
+        # Flexible Body
         body = ctk.CTkFrame(self, fg_color="transparent")
         body.pack(fill="both", expand=True, padx=18, pady=10)
 
@@ -593,19 +752,10 @@ class FollowDialog(BaseModal):
                 font=theme.FONT_BADGE,
                 text_color=theme.BRAND_CYAN,
                 corner_radius=theme.RADIUS_SM,
+                cursor="hand2",
                 command=lambda u=url: webbrowser.open(u),
             )
             btn_link.pack(side="right", padx=12)
-
-        ctk.CTkButton(
-            body,
-            text="Close (Esc)",
-            height=34,
-            fg_color=theme.SURFACE_ELEVATED,
-            hover_color=theme.SURFACE_HOVER,
-            font=theme.FONT_CAPTION_BOLD,
-            command=self._on_close,
-        ).pack(fill="x", pady=(8, 0))
 
 
 # ==============================================================================
@@ -613,13 +763,31 @@ class FollowDialog(BaseModal):
 # ==============================================================================
 class AboutDialog(BaseModal):
     def __init__(self, parent):
-        super().__init__(parent, title=f"About {__app_name__}", width=480, height=420)
+        super().__init__(parent, title=f"About {__app_name__}", width=480, height=440, min_width=400, min_height=340)
         self._falcon_large_photo: ctk.CTkImage | None = None
         self._build_ui()
 
     def _build_ui(self) -> None:
         self._build_modal_header(f"ABOUT {__app_name__.upper()}", f"Version {__version__}")
 
+        # Fixed Footer
+        footer = self._build_modal_footer()
+        btn_close = ctk.CTkButton(
+            footer,
+            text="Close",
+            width=80,
+            height=28,
+            fg_color=theme.SURFACE_ELEVATED,
+            hover_color=theme.SURFACE_HOVER,
+            font=theme.FONT_CAPTION_BOLD,
+            text_color=theme.TEXT_PRIMARY,
+            corner_radius=theme.RADIUS_SM,
+            cursor="hand2",
+            command=self._on_close,
+        )
+        btn_close.pack(side="right", padx=16)
+
+        # Flexible Body
         body = ctk.CTkFrame(self, fg_color="transparent")
         body.pack(fill="both", expand=True, padx=18, pady=12)
 
@@ -629,15 +797,15 @@ class AboutDialog(BaseModal):
             try:
                 pil_img = Image.open(falcon_p)
                 self._falcon_large_photo = ctk.CTkImage(light_image=pil_img, dark_image=pil_img, size=(48, 48))
-                ctk.CTkLabel(body, image=self._falcon_large_photo, text="").pack(pady=(6, 6))
+                ctk.CTkLabel(body, image=self._falcon_large_photo, text="").pack(pady=(4, 4))
             except Exception:
                 pass
 
         ctk.CTkLabel(body, text=__app_name__, font=theme.FONT_TITLE, text_color=theme.TEXT_PRIMARY).pack()
-        ctk.CTkLabel(body, text=f"Version {__version__}  •  Tukdify Creator Suite", font=theme.FONT_CAPTION, text_color=theme.TEXT_MUTED).pack(pady=(0, 10))
+        ctk.CTkLabel(body, text=f"Version {__version__}  •  Tukdify Creator Suite", font=theme.FONT_CAPTION, text_color=theme.TEXT_MUTED).pack(pady=(0, 8))
 
         info_card = ctk.CTkFrame(body, fg_color=theme.SURFACE_CARD, border_width=1, border_color=theme.BORDER_SUBTLE, corner_radius=theme.RADIUS_MD)
-        info_card.pack(fill="both", expand=True, pady=(0, 10))
+        info_card.pack(fill="both", expand=True, pady=(0, 6))
 
         txt = (
             "• 100% Offline & Private — Zero tracking or telemetry\n"
@@ -645,14 +813,4 @@ class AboutDialog(BaseModal):
             "• Bundled FFmpeg (LGPL/GPL) & PyMuPDF engines\n"
             "• MIT Licensed Free Software"
         )
-        ctk.CTkLabel(info_card, text=txt, font=theme.FONT_CAPTION, text_color=theme.TEXT_SECONDARY, justify="left").pack(padx=16, pady=14)
-
-        ctk.CTkButton(
-            body,
-            text="Close (Esc)",
-            height=34,
-            fg_color=theme.SURFACE_ELEVATED,
-            hover_color=theme.SURFACE_HOVER,
-            font=theme.FONT_CAPTION_BOLD,
-            command=self._on_close,
-        ).pack(fill="x")
+        ctk.CTkLabel(info_card, text=txt, font=theme.FONT_CAPTION, text_color=theme.TEXT_SECONDARY, justify="left").pack(padx=16, pady=12)

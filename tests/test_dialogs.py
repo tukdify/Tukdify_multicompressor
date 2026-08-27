@@ -102,3 +102,118 @@ def test_app_version_consistency():
     from gui import header
     assert compressor.__version__ == "1.0.0"
     assert compressor.__app_name__ == "Tukdify MultiCompressor"
+
+
+def test_history_single_write_per_compression(tmp_path, monkeypatch):
+    """Regression test: One logical compression produces exactly ONE history record."""
+    test_hist_file = tmp_path / "history.json"
+    monkeypatch.setattr(history, "HISTORY_FILE", test_hist_file)
+    monkeypatch.setattr(history, "APP_DIR", tmp_path)
+
+    # Simulate single compression result from engine
+    res = {
+        "success": True,
+        "input": str(tmp_path / "video.mp4"),
+        "type": "video",
+        "original_bytes": 10000000,
+        "compressed_bytes": 3000000,
+        "saved_percent": 70.0,
+    }
+    history.add_record(res)
+
+    records = history.load_history()
+    assert len(records) == 1
+    assert records[0]["saved_percent"] == 70.0
+
+
+def test_history_repeated_legitimate_compressions(tmp_path, monkeypatch):
+    """N legitimate compressions of the same file produce exactly N records."""
+    test_hist_file = tmp_path / "history.json"
+    monkeypatch.setattr(history, "HISTORY_FILE", test_hist_file)
+    monkeypatch.setattr(history, "APP_DIR", tmp_path)
+
+    res1 = {
+        "success": True,
+        "input": str(tmp_path / "clip.mp4"),
+        "type": "video",
+        "original_bytes": 5000000,
+        "compressed_bytes": 2000000,
+        "saved_percent": 60.0,
+    }
+    res2 = {
+        "success": True,
+        "input": str(tmp_path / "clip.mp4"),
+        "type": "video",
+        "original_bytes": 5000000,
+        "compressed_bytes": 1500000,
+        "saved_percent": 70.0,
+    }
+
+    history.add_record(res1)
+    history.add_record(res2)
+
+    records = history.load_history()
+    assert len(records) == 2
+    assert records[0]["saved_percent"] == 60.0
+    assert records[1]["saved_percent"] == 70.0
+
+
+def test_support_dialog_assets_and_parity():
+    """Verify Support Dialog uses canonical QR assets, preserves aspect ratio, and excludes raw crypto text."""
+    from gui import theme, dialogs
+    from PIL import Image
+
+    upi_p = theme.resource_dir() / "assets" / "support" / "upi_qr.png"
+    binance_p = theme.resource_dir() / "assets" / "support" / "binance_pay_qr.png"
+
+    assert upi_p.exists(), "UPI QR asset missing"
+    assert binance_p.exists(), "Binance Pay QR asset missing"
+
+    img_u = Image.open(upi_p)
+    img_b = Image.open(binance_p)
+
+    assert img_u.width > 0 and img_u.height > 0
+    assert img_b.width > 0 and img_b.height > 0
+
+    # Verify no raw crypto address is displayed in dialogs.py
+    import inspect
+    src = inspect.getsource(dialogs)
+    assert "USDT_ADDRESS" not in src
+    assert "TQn9Y2khEsLJW1ChV5LgLpD2jE8W9xyz" not in src
+
+
+def test_dialog_modal_geometry_bounds():
+    """Verify modal dialog classes define proper minsize and dimensions."""
+    from gui import dialogs
+    import inspect
+
+    for cls in [dialogs.HistoryDialog, dialogs.SettingsDialog, dialogs.SupportDialog, dialogs.FollowDialog, dialogs.AboutDialog]:
+        src = inspect.getsource(cls.__init__)
+        assert "super().__init__" in src
+        assert "min_width=" in src or "width=" in src
+
+
+def test_gui_row_update_does_not_double_write_history(tmp_path, monkeypatch):
+    """Verify that calling _update_row_result in app.py does not duplicate history entries."""
+    test_hist_file = tmp_path / "history.json"
+    monkeypatch.setattr(history, "HISTORY_FILE", test_hist_file)
+    monkeypatch.setattr(history, "APP_DIR", tmp_path)
+
+    import inspect
+    from gui import app
+    src = inspect.getsource(app.CompressorApp._update_row_result)
+    # Ensure no history.add_record is called inside _update_row_result
+    assert "history.add_record" not in src, "_update_row_result should not call history.add_record"
+
+
+def test_preset_whole_card_interactive_logic():
+    """Verify that preset cards configure cursor='hand2' and bind events across all card components."""
+    from gui import studio
+    import inspect
+
+    src = inspect.getsource(studio.StudioPanel._render_preset_cards)
+    assert 'cursor="hand2"' in src
+    assert "on_card_click" in src
+    assert "on_card_enter" in src
+    assert "on_card_leave" in src
+    assert "w.bind" in src

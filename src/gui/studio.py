@@ -81,6 +81,7 @@ class StudioPanel(ctk.CTkScrollableFrame):
             font=theme.FONT_BODY_BOLD,
             text_color=theme.TEXT_PRIMARY,
             corner_radius=theme.RADIUS_MD,
+            cursor="hand2",
             command=self._handle_add_files,
         )
         btn_files.pack(side="left", fill="x", expand=True, padx=(0, 4))
@@ -96,6 +97,7 @@ class StudioPanel(ctk.CTkScrollableFrame):
             font=theme.FONT_BODY_BOLD,
             text_color=theme.TEXT_PRIMARY,
             corner_radius=theme.RADIUS_MD,
+            cursor="hand2",
             command=self._handle_add_folder,
         )
         btn_folder.pack(side="left", fill="x", expand=True, padx=(4, 0))
@@ -121,6 +123,7 @@ class StudioPanel(ctk.CTkScrollableFrame):
             font=theme.FONT_BODY_BOLD,
             text_color=theme.TEXT_PRIMARY if self.mode == "presets" else theme.TEXT_SECONDARY,
             corner_radius=theme.RADIUS_SM,
+            cursor="hand2",
             command=lambda: self._set_mode("presets"),
         )
         self.btn_mode_presets.pack(side="left", fill="x", expand=True, padx=3, pady=3)
@@ -134,6 +137,7 @@ class StudioPanel(ctk.CTkScrollableFrame):
             font=theme.FONT_BODY_BOLD,
             text_color=theme.TEXT_PRIMARY if self.mode == "target" else theme.TEXT_SECONDARY,
             corner_radius=theme.RADIUS_SM,
+            cursor="hand2",
             command=lambda: self._set_mode("target"),
         )
         self.btn_mode_target.pack(side="left", fill="x", expand=True, padx=3, pady=3)
@@ -178,6 +182,7 @@ class StudioPanel(ctk.CTkScrollableFrame):
             font=theme.FONT_BADGE,
             text_color=theme.TEXT_PRIMARY,
             corner_radius=theme.RADIUS_SM,
+            cursor="hand2",
             command=self._handle_change_output,
         )
         btn_change.pack(side="right", padx=(4, 0))
@@ -190,6 +195,7 @@ class StudioPanel(ctk.CTkScrollableFrame):
             hover_color=theme.SURFACE_HOVER,
             font=theme.FONT_CAPTION,
             text_color=theme.BRAND_CYAN,
+            cursor="hand2",
             command=self._handle_open_output,
         )
         btn_reveal.pack(fill="x", padx=8, pady=(0, 4))
@@ -204,6 +210,7 @@ class StudioPanel(ctk.CTkScrollableFrame):
             font=theme.FONT_CAPTION_BOLD,
             text_color=theme.TEXT_SECONDARY,
             anchor="w",
+            cursor="hand2",
             command=self._toggle_advanced,
         )
         self.adv_toggle_btn.pack(fill="x", padx=10, pady=(0, 4))
@@ -230,6 +237,7 @@ class StudioPanel(ctk.CTkScrollableFrame):
             font=theme.FONT_CTA,
             text_color=theme.TEXT_PRIMARY,
             corner_radius=theme.RADIUS_MD,
+            cursor="hand2",
             command=self._handle_start_compression,
         )
         self.btn_compress_all.pack(fill="x", pady=(0, 6))
@@ -246,6 +254,7 @@ class StudioPanel(ctk.CTkScrollableFrame):
             text_color=theme.TEXT_PRIMARY,
             corner_radius=theme.RADIUS_MD,
             state="disabled",
+            cursor="hand2",
             command=self._handle_stop_compression,
         )
         self.btn_stop.pack(fill="x")
@@ -275,27 +284,18 @@ class StudioPanel(ctk.CTkScrollableFrame):
             is_active = (key == self.preset_key)
             card = ctk.CTkFrame(
                 self.well_container,
-                fg_color=theme.SURFACE_CARD if not is_active else theme.SURFACE_HOVER,
+                fg_color=theme.SURFACE_HOVER if is_active else theme.SURFACE_CARD,
                 border_width=1,
                 border_color=theme.BORDER_ACTIVE if is_active else theme.BORDER_SUBTLE,
                 corner_radius=theme.RADIUS_MD,
-                height=46,
+                height=48,
+                cursor="hand2",
             )
             card.pack(fill="x", pady=2)
             card.pack_propagate(False)
 
-            # Clickable wrapper button
-            btn = ctk.CTkButton(
-                card,
-                text="",
-                fg_color="transparent",
-                hover_color=theme.SURFACE_HOVER,
-                command=lambda k=key: self._select_preset(k),
-            )
-            btn.place(relx=0, rely=0, relwidth=1, relheight=1)
-
             # Title Row
-            t_row = ctk.CTkFrame(card, fg_color="transparent")
+            t_row = ctk.CTkFrame(card, fg_color="transparent", cursor="hand2")
             t_row.pack(fill="x", padx=8, pady=(4, 0))
 
             indicator = "✓  " if is_active else "○  "
@@ -305,6 +305,7 @@ class StudioPanel(ctk.CTkScrollableFrame):
                 font=theme.FONT_SUBHEADER,
                 text_color=theme.TEXT_PRIMARY if is_active else theme.TEXT_SECONDARY,
                 anchor="w",
+                cursor="hand2",
             )
             lbl_title.pack(side="left")
 
@@ -315,8 +316,26 @@ class StudioPanel(ctk.CTkScrollableFrame):
                 font=theme.FONT_CAPTION,
                 text_color=theme.BRAND_CYAN if is_active else theme.TEXT_MUTED,
                 anchor="w",
+                cursor="hand2",
             )
             lbl_desc.pack(fill="x", padx=8, pady=(0, 4))
+
+            # Bind whole-card click & hover across card and all child widgets
+            def on_card_click(event, k=key):
+                self._select_preset(k)
+
+            def on_card_enter(event, c=card, active=is_active):
+                if not active:
+                    c.configure(border_color=theme.BORDER_HOVER, fg_color=theme.SURFACE_HOVER)
+
+            def on_card_leave(event, c=card, active=is_active):
+                if not active:
+                    c.configure(border_color=theme.BORDER_SUBTLE, fg_color=theme.SURFACE_CARD)
+
+            for w in [card, t_row, lbl_title, lbl_desc]:
+                w.bind("<Button-1>", on_card_click)
+                w.bind("<Enter>", on_card_enter)
+                w.bind("<Leave>", on_card_leave)
 
     def _render_target_size_well(self) -> None:
         well_box = ctk.CTkFrame(
@@ -394,6 +413,7 @@ class StudioPanel(ctk.CTkScrollableFrame):
             font=theme.FONT_CAPTION_BOLD,
             text_color=theme.TEXT_PRIMARY if self.target_unit == "KB" else theme.TEXT_MUTED,
             corner_radius=theme.RADIUS_SM,
+            cursor="hand2",
             command=lambda: self._set_target_unit("KB"),
         )
         self.btn_unit_kb.pack(side="left", padx=2, pady=3)
@@ -408,6 +428,7 @@ class StudioPanel(ctk.CTkScrollableFrame):
             font=theme.FONT_CAPTION_BOLD,
             text_color=theme.TEXT_PRIMARY if self.target_unit == "MB" else theme.TEXT_MUTED,
             corner_radius=theme.RADIUS_SM,
+            cursor="hand2",
             command=lambda: self._set_target_unit("MB"),
         )
         self.btn_unit_mb.pack(side="left", padx=2, pady=3)
@@ -445,6 +466,7 @@ class StudioPanel(ctk.CTkScrollableFrame):
                 font=theme.FONT_BADGE,
                 text_color=theme.TEXT_SECONDARY,
                 corner_radius=theme.RADIUS_SM,
+                cursor="hand2",
                 command=lambda v=val, u=unit: self._apply_target_shortcut(v, u),
             )
             btn.grid(row=r, column=c, padx=2, pady=2, sticky="ew")
@@ -474,6 +496,7 @@ class StudioPanel(ctk.CTkScrollableFrame):
                 progress_color=theme.BRAND_BLUE,
                 button_color=theme.TEXT_PRIMARY,
                 button_hover_color=theme.BRAND_BLUE_HOVER,
+                cursor="hand2",
                 command=lambda v, lbl=val_lbl: lbl.configure(text=str(int(v))),
             )
             s.set(default)
@@ -501,6 +524,7 @@ class StudioPanel(ctk.CTkScrollableFrame):
             font=theme.FONT_CAPTION,
             text_color=theme.TEXT_PRIMARY,
             corner_radius=theme.RADIUS_SM,
+            cursor="hand2",
         )
         self.opt_parallel.set(self.parallel_choice)
         self.opt_parallel.pack(side="right")

@@ -126,6 +126,7 @@ class HeaderBar(ctk.CTkFrame):
                 font=theme.FONT_CAPTION_BOLD,
                 text_color=theme.TEXT_PRIMARY if is_accent else theme.TEXT_SECONDARY,
                 corner_radius=theme.RADIUS_SM,
+                cursor="hand2",
                 command=cmd,
             )
             btn.pack(side="left", padx=3)
