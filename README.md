@@ -65,6 +65,19 @@ You can verify it's safe yourself: the **full source code is right here in this 
 
 ---
 
+## 📊 Real-World Compression Example
+
+In real-world testing performed locally on an **8 GB RAM Windows laptop** without cloud processing:
+
+| Source File | Original Size | Compressed Size | Space Saved | Processing |
+|:---|:---|:---|:---|:---|
+| **Raw Video File** | **9.82 GB** | **3.02 GB** | **69.2% reduction** | 100% Local / Offline |
+
+> [!NOTE]
+> *Results vary depending on source media, input codec, resolution, selected quality preset or target size, and host hardware.*
+
+---
+
 ## 🚀 Quick Start (from source)
 
 ```bash
