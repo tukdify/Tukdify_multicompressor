@@ -1,5 +1,4 @@
-from pathlib import Path
-from compressor import __version__, __app_name__, config, presets
+from compressor import __app_name__, __version__, config, presets
 from gui import theme
 
 

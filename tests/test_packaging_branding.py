@@ -3,12 +3,11 @@ test_packaging_branding.py — Automated validation for Windows packaging, metad
 """
 
 from __future__ import annotations
-import hashlib
-from pathlib import Path
-import pytest
 
-from compressor import __version__, __app_name__
-from gui.theme import app_icon_path, resource_dir
+import hashlib
+
+from compressor import __app_name__, __version__
+from gui.theme import resource_dir
 
 CLIPS_ICO_SHA256 = "b056e91e5cbd2835c1f08888f2e12169c3aeee02dccbefa62f2c02a082f11ef3"
 

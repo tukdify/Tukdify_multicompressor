@@ -5,11 +5,13 @@ Houses brand identity, Falcon mark, version badge, and navigation action pills.
 
 from __future__ import annotations
 
-from typing import Callable
+from collections.abc import Callable
+
 import customtkinter as ctk
 from PIL import Image
 
-from compressor import __version__, __app_name__
+from compressor import __app_name__, __version__
+
 from . import theme
 
 

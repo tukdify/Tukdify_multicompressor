@@ -3,9 +3,7 @@ test_dialogs.py — Unit tests for Phase 4 ecosystem modals and dialogs.
 Verifies History, Settings, Support, Follow, and About logic without opening real windows.
 """
 
-import json
-from pathlib import Path
-from compressor import config, history, __version__, __app_name__
+from compressor import config, history
 
 
 def test_history_logging_and_stats(tmp_path, monkeypatch):
@@ -85,8 +83,9 @@ def test_settings_persistence(tmp_path, monkeypatch):
 
 def test_ecosystem_links_validity():
     """Verify ecosystem links in dialogs are canonical HTTPS URLs."""
-    from gui import dialogs
     import inspect
+
+    from gui import dialogs
     src = inspect.getsource(dialogs)
     assert "https://github.com/Tukdify" in src
     assert "https://github.com/Tukdify/Tukdify-clips" in src
@@ -99,7 +98,6 @@ def test_ecosystem_links_validity():
 def test_app_version_consistency():
     """Verify version consistency across modules."""
     import compressor
-    from gui import header
     assert compressor.__version__ == "1.0.0"
     assert compressor.__app_name__ == "Tukdify MultiCompressor"
 
@@ -160,8 +158,9 @@ def test_history_repeated_legitimate_compressions(tmp_path, monkeypatch):
 
 def test_support_dialog_assets_and_parity():
     """Verify Support Dialog uses canonical QR assets, preserves aspect ratio, and excludes raw crypto text."""
-    from gui import theme, dialogs
     from PIL import Image
+
+    from gui import dialogs, theme
 
     upi_p = theme.resource_dir() / "assets" / "support" / "upi_qr.png"
     binance_p = theme.resource_dir() / "assets" / "support" / "binance_pay_qr.png"
@@ -184,8 +183,9 @@ def test_support_dialog_assets_and_parity():
 
 def test_dialog_modal_geometry_bounds():
     """Verify modal dialog classes define proper minsize and dimensions."""
-    from gui import dialogs
     import inspect
+
+    from gui import dialogs
 
     for cls in [dialogs.HistoryDialog, dialogs.SettingsDialog, dialogs.SupportDialog, dialogs.FollowDialog, dialogs.AboutDialog]:
         src = inspect.getsource(cls.__init__)
@@ -200,6 +200,7 @@ def test_gui_row_update_does_not_double_write_history(tmp_path, monkeypatch):
     monkeypatch.setattr(history, "APP_DIR", tmp_path)
 
     import inspect
+
     from gui import app
     src = inspect.getsource(app.CompressorApp._update_row_result)
     # Ensure no history.add_record is called inside _update_row_result
@@ -208,8 +209,9 @@ def test_gui_row_update_does_not_double_write_history(tmp_path, monkeypatch):
 
 def test_preset_whole_card_interactive_logic():
     """Verify that preset cards configure cursor='hand2' and bind events across all card components."""
-    from gui import studio
     import inspect
+
+    from gui import studio
 
     src = inspect.getsource(studio.StudioPanel._render_preset_cards)
     assert 'cursor="hand2"' in src

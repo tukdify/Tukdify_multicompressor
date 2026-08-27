@@ -5,7 +5,8 @@ Provides an inviting drag-and-drop landing area with compact format badges and b
 
 from __future__ import annotations
 
-from typing import Callable
+from collections.abc import Callable
+
 import customtkinter as ctk
 from PIL import Image
 

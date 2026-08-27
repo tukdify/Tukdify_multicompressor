@@ -13,15 +13,15 @@ SRC = Path(__file__).resolve().parent / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from compressor import __version__, __app_name__  # noqa: E402
+from compressor import __app_name__, __version__  # noqa: E402
 from gui.app import run  # noqa: E402
 
 
 def selftest() -> int:
     """Headless self-test for CI verification."""
     print(f"Running {__app_name__} v{__version__} self-test...")
-    from compressor import config, engine, presets, utils
-    from gui import theme, header, dropzone, studio
+    from compressor import config, engine, presets
+    from gui import theme
 
     # Test settings load
     s = config.load_settings()

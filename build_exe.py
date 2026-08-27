@@ -4,7 +4,6 @@ build_exe.py — Helper script to invoke PyInstaller using tukdify.spec.
 Run:  python build_exe.py
 """
 
-import sys
 import PyInstaller.__main__
 
 if __name__ == "__main__":

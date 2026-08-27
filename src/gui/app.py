@@ -26,22 +26,22 @@ try:
 except Exception:
     _DND_OK = False
 
-from compressor import config, history, __version__, __app_name__
+from compressor import __app_name__, config
 from compressor.engine import compress_path, detect_kind, estimate_reduction
-from compressor.presets import DEFAULT_PRESET, PRESETS, Preset
+from compressor.presets import DEFAULT_PRESET, Preset
 from compressor.utils import file_size, human_size, open_in_file_manager
 
 from . import theme
-from .header import HeaderBar
-from .dropzone import HeroDropzone
-from .studio import StudioPanel
 from .dialogs import (
+    AboutDialog,
+    FollowDialog,
     HistoryDialog,
     SettingsDialog,
     SupportDialog,
-    FollowDialog,
-    AboutDialog,
 )
+from .dropzone import HeroDropzone
+from .header import HeaderBar
+from .studio import StudioPanel
 
 
 class CompressorApp(ctk.CTk):
@@ -443,7 +443,7 @@ class CompressorApp(ctk.CTk):
         target_mb = self.studio.get_target_mb()
 
         # Reset all row status labels & progress bars
-        for path, w in self.row_widgets.items():
+        for _path, w in self.row_widgets.items():
             w["bar"].configure(progress_color=theme.BRAND_BLUE)
             w["bar"].set(0.0)
             w["result"].configure(text="Preparing...", text_color=theme.BRAND_CYAN)

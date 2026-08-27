@@ -10,15 +10,16 @@ import os
 import sys
 import tkinter
 import webbrowser
+from collections.abc import Callable
 from pathlib import Path
 from tkinter import filedialog
-from typing import Callable
 
 import customtkinter as ctk
 from PIL import Image
 
-from compressor import config, history, __version__, __app_name__
-from compressor.utils import human_size, open_in_file_manager
+from compressor import __app_name__, __version__, config, history
+from compressor.utils import human_size
+
 from . import theme
 
 # Canonical Ecosystem Channels

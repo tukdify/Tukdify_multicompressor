@@ -7,12 +7,13 @@ Output destination, Collapsible Advanced Tuning, and Execution Deck.
 from __future__ import annotations
 
 import os
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable
 
 import customtkinter as ctk
 
-from compressor.presets import DEFAULT_PRESET, PRESETS, Preset, make_custom_preset
+from compressor.presets import DEFAULT_PRESET, Preset, make_custom_preset
+
 from . import theme
 
 
