@@ -2,8 +2,6 @@
   <img src="docs/banner.png" alt="Tukdify MultiCompressor" width="100%">
 </p>
 
-<h1 align="center">🦅 Tukdify MultiCompressor</h1>
-
 <p align="center">
   <b>Universal offline-first desktop media optimizer to compress videos, images, audio, PDFs and files —<br>
   no quality headaches, no watermarks, 100% private offline on your device.</b>
