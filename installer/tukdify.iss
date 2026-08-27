@@ -6,7 +6,7 @@
 ; can install machine-wide to Program Files.
 
 #define MyAppName "Tukdify MultiCompressor"
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.1.0"
 #define MyAppExeName "Tukdify-MultiCompressor.exe"
 #define MyAppPublisher "Tukdify"
 #define MyAppContact "sourabhjangid4002@gmail.com"

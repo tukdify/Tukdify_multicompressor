@@ -98,7 +98,7 @@ def test_ecosystem_links_validity():
 def test_app_version_consistency():
     """Verify version consistency across modules."""
     import compressor
-    assert compressor.__version__ == "1.0.0"
+    assert compressor.__version__ == "1.1.0"
     assert compressor.__app_name__ == "Tukdify MultiCompressor"
 
 

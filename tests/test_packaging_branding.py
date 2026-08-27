@@ -31,20 +31,20 @@ def test_no_legacy_branding_in_assets():
 
 
 def test_windows_version_metadata():
-    """Verify version_info.txt contains correct metadata for v1.0.0."""
+    """Verify version_info.txt contains correct metadata for v1.1.0."""
     root = resource_dir()
     vinfo_path = root / "version_info.txt"
     assert vinfo_path.exists(), "version_info.txt must exist"
 
     content = vinfo_path.read_text(encoding="utf-8")
-    assert "filevers=(1, 0, 0, 0)" in content
-    assert "prodvers=(1, 0, 0, 0)" in content
+    assert "filevers=(1, 1, 0, 0)" in content
+    assert "prodvers=(1, 1, 0, 0)" in content
     assert "'CompanyName', 'Tukdify'" in content
     assert "'FileDescription', 'Tukdify MultiCompressor'" in content
-    assert "'FileVersion', '1.0.0.0'" in content
+    assert "'FileVersion', '1.1.0.0'" in content
     assert "'OriginalFilename', 'Tukdify-MultiCompressor.exe'" in content
     assert "'ProductName', 'Tukdify MultiCompressor'" in content
-    assert "'ProductVersion', '1.0.0.0'" in content
+    assert "'ProductVersion', '1.1.0.0'" in content
 
 
 def test_inno_setup_installer_script():
@@ -55,7 +55,7 @@ def test_inno_setup_installer_script():
 
     content = iss_path.read_text(encoding="utf-8")
     assert '#define MyAppName "Tukdify MultiCompressor"' in content
-    assert '#define MyAppVersion "1.0.0"' in content
+    assert '#define MyAppVersion "1.1.0"' in content
     assert '#define MyAppExeName "Tukdify-MultiCompressor.exe"' in content
     assert '#define MyAppPublisher "Tukdify"' in content
     assert "SetupIconFile=..\\assets\\tukdify.ico" in content
@@ -90,7 +90,7 @@ def test_app_user_model_id_is_canonical():
     assert 'SetCurrentProcessExplicitAppUserModelID("Tukdify.MultiCompressor")' in content
 
 
-def test_app_version_is_1_0_0():
-    """Verify package version is 1.0.0."""
-    assert __version__ == "1.0.0"
+def test_app_version_is_1_1_0():
+    """Verify package version is 1.1.0."""
+    assert __version__ == "1.1.0"
     assert __app_name__ == "Tukdify MultiCompressor"

@@ -44,9 +44,8 @@ Built with Python + FFmpeg. No subscriptions, no internet required. **Your files
 
 ## ⬇️ Download & Install (Windows — no Python needed)
 
-1. Go to the **[Releases page](https://github.com/sourabh-jangid-dev/multicompress/releases/latest)** and download **`MultiCompress-v1.0.0.zip`**.
-2. **Unzip** it anywhere.
-3. Double-click **`MultiCompress.exe`**. That's it — FFmpeg is bundled inside, nothing else to install.
+1. Go to the **[Releases page](https://github.com/Tukdify/Tukdify-MultiCompressor/releases/latest)** and download **`Tukdify-MultiCompressor-Setup-1.1.0.exe`** (Installer) or **`Tukdify-MultiCompressor.exe`** (Portable).
+2. Run the installer or launch the portable executable directly. FFmpeg is bundled inside, nothing else to install.
 
 ### ⚠️ "Windows protected your PC"? — it's safe, here's why
 
@@ -163,11 +162,11 @@ admin rights needed.)
 Install the free [Inno Setup](https://jrsoftware.org/isdl.php), then:
 
 ```bash
-python build_exe.py          # 1. build the app folder
-ISCC installer.iss           # 2. compile the installer
+python -m PyInstaller tukdify.spec   # 1. build standalone executable
+ISCC installer/tukdify.iss          # 2. compile the installer
 ```
 
-Produces `MultiCompress-Setup-1.0.0.exe` — Start Menu shortcut, desktop icon,
+Produces `Tukdify-MultiCompressor-Setup-1.1.0.exe` — Start Menu shortcut, desktop icon,
 optional right-click menu, and a clean uninstaller.
 
 ### 🍎🐧 macOS & Linux

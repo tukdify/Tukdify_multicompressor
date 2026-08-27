@@ -4,7 +4,7 @@ from gui import theme
 
 def test_app_identity():
     assert __app_name__ == "Tukdify MultiCompressor"
-    assert __version__ == "1.0.0"
+    assert __version__ == "1.1.0"
 
 
 def test_theme_tokens():
